@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crosshair Generator</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Crosshair Generator</h1>
+        </header>
+
+        <!-- Preview Area -->
+        <div class="preview-container">
+            <div class="preview-box" id="previewBox">
+                <div class="grid-background"></div>
+                <div class="crosshair" id="crosshair">
+                    <div class="crosshair-horizontal"></div>
+                    <div class="crosshair-vertical"></div>
+                    <div class="crosshair-diagonal-1"></div>
+                    <div class="crosshair-diagonal-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <!-- Shape Selector -->
+            <div class="control-group">
+                <label class="control-label">Shape</label>
+                <div class="shape-buttons">
+                    <button class="shape-btn active" data-shape="cross">+ Cross</button>
+                    <button class="shape-btn" data-shape="x">X</button>
+                    <button class="shape-btn" data-shape="circle">Circle</button>
+                    <button class="shape-btn" data-shape="square">Square</button>
+                    <button class="shape-btn" data-shape="dot">Dot</button>
+                </div>
+            </div>
+
+            <!-- Color Picker -->
+            <div class="control-group">
+                <label class="control-label">Color</label>
+                <input type="color" id="colorPicker" class="color-picker" value="#ffffff">
+            </div>
+
+            <!-- Size Slider -->
+            <div class="control-group">
+                <label class="control-label">Size: <span id="sizeValue">50</span>px</label>
+                <input type="range" id="sizeSlider" class="slider" min="5" max="100" value="50">
+            </div>
+
+            <!-- Thickness Slider -->
+            <div class="control-group">
+                <label class="control-label">Thickness: <span id="thicknessValue">2</span>px</label>
+                <input type="range" id="thicknessSlider" class="slider" min="1" max="10" value="2">
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="action-btn primary" id="saveBtn">Save Crosshair</button>
+            <button class="action-btn secondary" id="overlayBtn">Enable Overlay</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
