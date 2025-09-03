@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const crosshairDiagonal2 = document.querySelector('.crosshair-diagonal-2');
     const shapeButtons = document.querySelectorAll('.shape-btn');
     const colorPicker = document.getElementById('colorPicker');
+    const hexInput = document.getElementById('hexInput');
     const sizeSlider = document.getElementById('sizeSlider');
     const thicknessSlider = document.getElementById('thicknessSlider');
     const sizeValue = document.getElementById('sizeValue');
@@ -23,6 +24,8 @@ document.addEventListener('DOMContentLoaded', function() {
     function initCrosshair() {
         updateCrosshair();
         updateDisplayValues();
+        // Initialize hex input with current color
+        hexInput.value = currentColor.toUpperCase();
     }
 
     // Update crosshair appearance based on current state
@@ -112,7 +115,37 @@ document.addEventListener('DOMContentLoaded', function() {
     // Color picker event listener
     colorPicker.addEventListener('input', function() {
         currentColor = this.value;
+        hexInput.value = this.value.toUpperCase();
         updateCrosshair();
+    });
+
+    // Hex input event listener
+    hexInput.addEventListener('input', function() {
+        let hexValue = this.value;
+        
+        // Add # if missing
+        if (hexValue.length > 0 && hexValue[0] !== '#') {
+            hexValue = '#' + hexValue;
+        }
+        
+        // Validate hex color format
+        if (/^#[0-9A-Fa-f]{6}$/.test(hexValue)) {
+            currentColor = hexValue;
+            colorPicker.value = hexValue;
+            updateCrosshair();
+        }
+    });
+
+    // Hex input focus/blur handling
+    hexInput.addEventListener('focus', function() {
+        this.select();
+    });
+
+    hexInput.addEventListener('blur', function() {
+        // Ensure valid hex value on blur
+        if (!/^#[0-9A-Fa-f]{6}$/.test(this.value)) {
+            this.value = currentColor.toUpperCase();
+        }
     });
 
     // Size slider event listener
