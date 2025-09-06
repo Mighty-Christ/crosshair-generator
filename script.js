@@ -1,201 +1,484 @@
-// Crosshair Generator - Basic Functionality
-document.addEventListener('DOMContentLoaded', function() {
-    // Get DOM elements
-    const crosshair = document.getElementById('crosshair');
-    const crosshairHorizontal = document.querySelector('.crosshair-horizontal');
-    const crosshairVertical = document.querySelector('.crosshair-vertical');
-    const crosshairDiagonal1 = document.querySelector('.crosshair-diagonal-1');
-    const crosshairDiagonal2 = document.querySelector('.crosshair-diagonal-2');
-    const shapeButtons = document.querySelectorAll('.shape-btn');
-    const colorPicker = document.getElementById('colorPicker');
-    const hexInput = document.getElementById('hexInput');
-    const sizeSlider = document.getElementById('sizeSlider');
-    const thicknessSlider = document.getElementById('thicknessSlider');
-    const sizeValue = document.getElementById('sizeValue');
-    const thicknessValue = document.getElementById('thicknessValue');
+/**
+ * Crosshair Generator - Modular Implementation
+ * A tool for creating and customizing crosshair designs with export functionality
+ */
 
-    // Current crosshair state
-    let currentShape = 'cross';
-    let currentColor = '#ffffff';
-    let currentSize = 50;
-    let currentThickness = 2;
+class CrosshairGenerator {
+    constructor() {
+        // Default settings
+        this.defaultSettings = {
+            shape: 'cross',
+            color: '#ffffff',
+            size: 50,
+            thickness: 2
+        };
 
-    // Initialize crosshair
-    function initCrosshair() {
-        updateCrosshair();
-        updateDisplayValues();
-        // Initialize hex input with current color
-        hexInput.value = currentColor.toUpperCase();
+        // Current settings
+        this.settings = { ...this.defaultSettings };
+
+        // DOM elements
+        this.elements = this.initializeElements();
+        
+        // Initialize the application
+        this.init();
     }
 
-    // Update crosshair appearance based on current state
-    function updateCrosshair() {
-        // Clear all previous shapes first
-        crosshairHorizontal.style.display = 'none';
-        crosshairVertical.style.display = 'none';
-        crosshairDiagonal1.style.display = 'none';
-        crosshairDiagonal2.style.display = 'none';
+    /**
+     * Initialize DOM element references
+     */
+    initializeElements() {
+        return {
+            crosshair: document.getElementById('crosshair'),
+            crosshairHorizontal: document.querySelector('.crosshair-horizontal'),
+            crosshairVertical: document.querySelector('.crosshair-vertical'),
+            crosshairDiagonal1: document.querySelector('.crosshair-diagonal-1'),
+            crosshairDiagonal2: document.querySelector('.crosshair-diagonal-2'),
+            shapeButtons: document.querySelectorAll('.shape-btn'),
+            colorPicker: document.getElementById('colorPicker'),
+            hexInput: document.getElementById('hexInput'),
+            sizeSlider: document.getElementById('sizeSlider'),
+            thicknessSlider: document.getElementById('thicknessSlider'),
+            sizeValue: document.getElementById('sizeValue'),
+            thicknessValue: document.getElementById('thicknessValue'),
+            resetButton: document.getElementById('resetBtn'),
+            downloadSettingsButton: document.getElementById('downloadSettingsBtn')
+        };
+    }
+
+    /**
+     * Initialize the application
+     */
+    init() {
+        this.loadSettings();
+        this.setupEventListeners();
+        this.updateCrosshair();
+        this.updateDisplayValues();
+        this.updateHexInput();
+    }
+
+    /**
+     * Load settings from localStorage or use defaults
+     */
+    loadSettings() {
+        const savedSettings = localStorage.getItem('crosshairSettings');
+        if (savedSettings) {
+            try {
+                const parsed = JSON.parse(savedSettings);
+                this.settings = { ...this.defaultSettings, ...parsed };
+            } catch (error) {
+                console.warn('Failed to load saved settings:', error);
+                this.settings = { ...this.defaultSettings };
+            }
+        }
+    }
+
+    /**
+     * Save current settings to localStorage
+     */
+    saveSettings() {
+        try {
+            localStorage.setItem('crosshairSettings', JSON.stringify(this.settings));
+        } catch (error) {
+            console.warn('Failed to save settings:', error);
+        }
+    }
+
+    /**
+     * Update crosshair appearance based on current settings
+     */
+    updateCrosshair() {
+        this.clearCrosshairElements();
+        this.updateCrosshairColor();
+        this.updateCrosshairSize();
+        this.renderCrosshairShape();
+        this.saveSettings();
+    }
+
+    /**
+     * Clear all crosshair elements and reset styles
+     */
+    clearCrosshairElements() {
+        const { crosshair, crosshairHorizontal, crosshairVertical, crosshairDiagonal1, crosshairDiagonal2 } = this.elements;
+        
+        // Hide all elements
+        [crosshairHorizontal, crosshairVertical, crosshairDiagonal1, crosshairDiagonal2].forEach(el => {
+            el.style.display = 'none';
+        });
+        
+        // Reset crosshair container styles
         crosshair.style.border = 'none';
         crosshair.style.borderRadius = '0';
         crosshair.style.background = 'transparent';
         
         // Reset transforms
-        crosshairHorizontal.style.transform = 'translate(-50%, -50%)';
-        crosshairVertical.style.transform = 'translate(-50%, -50%)';
-        crosshairDiagonal1.style.transform = 'translate(-50%, -50%)';
-        crosshairDiagonal2.style.transform = 'translate(-50%, -50%)';
+        [crosshairHorizontal, crosshairVertical, crosshairDiagonal1, crosshairDiagonal2].forEach(el => {
+            el.style.transform = 'translate(-50%, -50%)';
+        });
+    }
+
+    /**
+     * Update crosshair color across all elements
+     */
+    updateCrosshairColor() {
+        const { crosshair, crosshairHorizontal, crosshairVertical, crosshairDiagonal1, crosshairDiagonal2 } = this.elements;
         
-        // Update color
-        crosshair.style.color = currentColor;
-        crosshairHorizontal.style.background = currentColor;
-        crosshairVertical.style.background = currentColor;
-        crosshairDiagonal1.style.background = currentColor;
-        crosshairDiagonal2.style.background = currentColor;
+        crosshair.style.color = this.settings.color;
+        [crosshairHorizontal, crosshairVertical, crosshairDiagonal1, crosshairDiagonal2].forEach(el => {
+            el.style.background = this.settings.color;
+        });
+    }
 
-        // Update size
-        const size = currentSize;
-        crosshair.style.width = size + 'px';
-        crosshair.style.height = size + 'px';
+    /**
+     * Update crosshair size
+     */
+    updateCrosshairSize() {
+        const { crosshair } = this.elements;
+        crosshair.style.width = `${this.settings.size}px`;
+        crosshair.style.height = `${this.settings.size}px`;
+    }
 
-        // Update shape and thickness
-        switch(currentShape) {
+    /**
+     * Render the appropriate crosshair shape
+     */
+    renderCrosshairShape() {
+        const { crosshair, crosshairHorizontal, crosshairVertical, crosshairDiagonal1, crosshairDiagonal2 } = this.elements;
+        const { shape, size, thickness, color } = this.settings;
+
+        switch(shape) {
             case 'cross':
-                crosshairHorizontal.style.display = 'block';
-                crosshairVertical.style.display = 'block';
-                crosshairHorizontal.style.width = size + 'px';
-                crosshairVertical.style.height = size + 'px';
-                crosshairHorizontal.style.height = currentThickness + 'px';
-                crosshairVertical.style.width = currentThickness + 'px';
+                this.renderCrossShape(crosshairHorizontal, crosshairVertical, size, thickness);
                 break;
             case 'x':
-                // Create diagonal lines for X shape
-                crosshairDiagonal1.style.display = 'block';
-                crosshairDiagonal2.style.display = 'block';
-                crosshairDiagonal1.style.width = size * 0.707 + 'px'; // size * cos(45°)
-                crosshairDiagonal2.style.width = size * 0.707 + 'px';
-                crosshairDiagonal1.style.height = currentThickness + 'px';
-                crosshairDiagonal2.style.height = currentThickness + 'px';
-                crosshairDiagonal1.style.transform = 'translate(-50%, -50%) rotate(45deg)';
-                crosshairDiagonal2.style.transform = 'translate(-50%, -50%) rotate(-45deg)';
+                this.renderXShape(crosshairDiagonal1, crosshairDiagonal2, size, thickness);
                 break;
             case 'circle':
-                crosshair.style.border = `${currentThickness}px solid ${currentColor}`;
-                crosshair.style.borderRadius = '50%';
+                this.renderCircleShape(crosshair, thickness, color);
                 break;
             case 'square':
-                crosshair.style.border = `${currentThickness}px solid ${currentColor}`;
+                this.renderSquareShape(crosshair, thickness, color);
                 break;
             case 'dot':
-                crosshair.style.background = currentColor;
-                crosshair.style.borderRadius = '50%';
+                this.renderDotShape(crosshair, color);
                 break;
         }
     }
 
-    // Update display values
-    function updateDisplayValues() {
-        sizeValue.textContent = currentSize;
-        thicknessValue.textContent = currentThickness;
+    /**
+     * Render cross shape (+)
+     */
+    renderCrossShape(horizontal, vertical, size, thickness) {
+        horizontal.style.display = 'block';
+        vertical.style.display = 'block';
+        horizontal.style.width = `${size}px`;
+        vertical.style.height = `${size}px`;
+        horizontal.style.height = `${thickness}px`;
+        vertical.style.width = `${thickness}px`;
     }
 
-    // Shape button event listeners
-    shapeButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            // Remove active class from all buttons
-            shapeButtons.forEach(btn => btn.classList.remove('active'));
-            // Add active class to clicked button
-            this.classList.add('active');
-            // Update current shape
-            currentShape = this.dataset.shape;
-            // Update crosshair
-            updateCrosshair();
-        });
-    });
-
-    // Color picker event listener
-    colorPicker.addEventListener('input', function() {
-        currentColor = this.value;
-        hexInput.value = this.value.toUpperCase();
-        updateCrosshair();
-    });
-
-    // Hex input event listener
-    hexInput.addEventListener('input', function() {
-        let hexValue = this.value;
+    /**
+     * Render X shape (diagonal cross)
+     */
+    renderXShape(diagonal1, diagonal2, size, thickness) {
+        const diagonalLength = size * 0.707; // cos(45°)
         
-        // Add # if missing
-        if (hexValue.length > 0 && hexValue[0] !== '#') {
-            hexValue = '#' + hexValue;
-        }
-        
-        // Validate hex color format
-        if (/^#[0-9A-Fa-f]{6}$/.test(hexValue)) {
-            currentColor = hexValue;
-            colorPicker.value = hexValue;
-            updateCrosshair();
-        }
-    });
-
-    // Hex input focus/blur handling
-    hexInput.addEventListener('focus', function() {
-        this.select();
-    });
-
-    hexInput.addEventListener('blur', function() {
-        // Ensure valid hex value on blur
-        if (!/^#[0-9A-Fa-f]{6}$/.test(this.value)) {
-            this.value = currentColor.toUpperCase();
-        }
-    });
-
-    // Size slider event listener
-    sizeSlider.addEventListener('input', function() {
-        currentSize = parseInt(this.value);
-        updateCrosshair();
-        updateDisplayValues();
-    });
-
-    // Thickness slider event listener
-    thicknessSlider.addEventListener('input', function() {
-        currentThickness = parseInt(this.value);
-        updateCrosshair();
-        updateDisplayValues();
-    });
-
-    // Save button event listener - Export crosshair as PNG
-    document.getElementById('saveBtn').addEventListener('click', function() {
-        exportCrosshairAsPNG();
-    });
-
-    // Overlay button event listener (placeholder)
-    document.getElementById('overlayBtn').addEventListener('click', function() {
-        // Placeholder for overlay functionality
-        console.log('Enable Overlay clicked');
-        alert('Overlay functionality will be implemented later!');
-    });
-
-    // Initialize the app
-    initCrosshair();
-
-    // Add some visual feedback for interactions
-    document.querySelectorAll('button, input').forEach(element => {
-        element.addEventListener('touchstart', function() {
-            this.style.transform = 'scale(0.95)';
+        [diagonal1, diagonal2].forEach(el => {
+            el.style.display = 'block';
+            el.style.width = `${diagonalLength}px`;
+            el.style.height = `${thickness}px`;
         });
         
-        element.addEventListener('touchend', function() {
-            this.style.transform = 'scale(1)';
-        });
-    });
+        diagonal1.style.transform = 'translate(-50%, -50%) rotate(45deg)';
+        diagonal2.style.transform = 'translate(-50%, -50%) rotate(-45deg)';
+    }
 
-    // Export crosshair as PNG function
-    function exportCrosshairAsPNG() {
-        // Create a canvas element
+    /**
+     * Render circle shape
+     */
+    renderCircleShape(crosshair, thickness, color) {
+        crosshair.style.border = `${thickness}px solid ${color}`;
+        crosshair.style.borderRadius = '50%';
+    }
+
+    /**
+     * Render square shape
+     */
+    renderSquareShape(crosshair, thickness, color) {
+        crosshair.style.border = `${thickness}px solid ${color}`;
+    }
+
+    /**
+     * Render dot shape
+     */
+    renderDotShape(crosshair, color) {
+        crosshair.style.background = color;
+        crosshair.style.borderRadius = '50%';
+    }
+
+    /**
+     * Update display values in the UI
+     */
+    updateDisplayValues() {
+        this.elements.sizeValue.textContent = this.settings.size;
+        this.elements.thicknessValue.textContent = this.settings.thickness;
+    }
+
+    /**
+     * Update hex input with current color
+     */
+    updateHexInput() {
+        this.elements.hexInput.value = this.settings.color.toUpperCase();
+        this.elements.colorPicker.value = this.settings.color;
+    }
+
+    /**
+     * Validate hex color format
+     */
+    validateHexColor(hexValue) {
+        return /^#[0-9A-Fa-f]{6}$/.test(hexValue);
+    }
+
+    /**
+     * Validate size range
+     */
+    validateSize(size) {
+        return size >= 5 && size <= 100;
+    }
+
+    /**
+     * Validate thickness range
+     */
+    validateThickness(thickness) {
+        return thickness >= 1 && thickness <= 10;
+    }
+
+    /**
+     * Setup all event listeners
+     */
+    setupEventListeners() {
+        this.setupShapeButtons();
+        this.setupColorInputs();
+        this.setupSliders();
+        this.setupActionButtons();
+        this.setupTouchFeedback();
+    }
+
+    /**
+     * Setup shape button event listeners
+     */
+    setupShapeButtons() {
+        this.elements.shapeButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const shape = e.target.dataset.shape;
+                this.setShape(shape);
+            });
+        });
+    }
+
+    /**
+     * Set crosshair shape
+     */
+    setShape(shape) {
+        if (this.settings.shape !== shape) {
+            this.settings.shape = shape;
+            this.updateActiveShapeButton();
+            this.updateCrosshair();
+        }
+    }
+
+    /**
+     * Update active shape button
+     */
+    updateActiveShapeButton() {
+        this.elements.shapeButtons.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.shape === this.settings.shape);
+        });
+    }
+
+    /**
+     * Setup color input event listeners
+     */
+    setupColorInputs() {
+        // Color picker event listener
+        this.elements.colorPicker.addEventListener('input', (e) => {
+            this.setColor(e.target.value);
+        });
+
+        // Hex input event listener
+        this.elements.hexInput.addEventListener('input', (e) => {
+            let hexValue = e.target.value;
+            
+            // Add # if missing
+            if (hexValue.length > 0 && hexValue[0] !== '#') {
+                hexValue = '#' + hexValue;
+            }
+            
+            // Validate hex color format
+            if (this.validateHexColor(hexValue)) {
+                this.setColor(hexValue);
+            }
+        });
+
+        // Hex input focus/blur handling
+        this.elements.hexInput.addEventListener('focus', (e) => {
+            e.target.select();
+        });
+
+        this.elements.hexInput.addEventListener('blur', (e) => {
+            // Ensure valid hex value on blur
+            if (!this.validateHexColor(e.target.value)) {
+                e.target.value = this.settings.color.toUpperCase();
+            }
+        });
+    }
+
+    /**
+     * Set crosshair color
+     */
+    setColor(color) {
+        if (this.settings.color !== color) {
+            this.settings.color = color;
+            this.elements.hexInput.value = color.toUpperCase();
+            this.elements.colorPicker.value = color;
+            this.updateCrosshair();
+        }
+    }
+
+    /**
+     * Setup slider event listeners
+     */
+    setupSliders() {
+        // Size slider event listener
+        this.elements.sizeSlider.addEventListener('input', (e) => {
+            const size = parseInt(e.target.value);
+            if (this.validateSize(size)) {
+                this.setSize(size);
+            }
+        });
+
+        // Thickness slider event listener
+        this.elements.thicknessSlider.addEventListener('input', (e) => {
+            const thickness = parseInt(e.target.value);
+            if (this.validateThickness(thickness)) {
+                this.setThickness(thickness);
+            }
+        });
+    }
+
+    /**
+     * Set crosshair size
+     */
+    setSize(size) {
+        if (this.settings.size !== size) {
+            this.settings.size = size;
+            this.elements.sizeSlider.value = size;
+            this.updateDisplayValues();
+            this.updateCrosshair();
+        }
+    }
+
+    /**
+     * Set crosshair thickness
+     */
+    setThickness(thickness) {
+        if (this.settings.thickness !== thickness) {
+            this.settings.thickness = thickness;
+            this.elements.thicknessSlider.value = thickness;
+            this.updateDisplayValues();
+            this.updateCrosshair();
+        }
+    }
+
+    /**
+     * Setup action button event listeners
+     */
+    setupActionButtons() {
+        // Save/Export button
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            this.exportCrosshairAsPNG();
+        });
+
+        // Overlay button (placeholder)
+        document.getElementById('overlayBtn').addEventListener('click', () => {
+            console.log('Enable Overlay clicked');
+            alert('Overlay functionality will be implemented later!');
+        });
+
+        // Reset button
+        if (this.elements.resetButton) {
+            this.elements.resetButton.addEventListener('click', () => {
+                this.resetToDefaults();
+            });
+        }
+
+        // Download settings button
+        if (this.elements.downloadSettingsButton) {
+            this.elements.downloadSettingsButton.addEventListener('click', () => {
+                this.downloadSettings();
+            });
+        }
+    }
+
+    /**
+     * Reset to default settings
+     */
+    resetToDefaults() {
+        this.settings = { ...this.defaultSettings };
+        this.updateUIFromSettings();
+        this.updateCrosshair();
+    }
+
+    /**
+     * Update UI elements from current settings
+     */
+    updateUIFromSettings() {
+        this.elements.sizeSlider.value = this.settings.size;
+        this.elements.thicknessSlider.value = this.settings.thickness;
+        this.updateDisplayValues();
+        this.updateHexInput();
+        this.updateActiveShapeButton();
+    }
+
+    /**
+     * Download settings as JSON file
+     */
+    downloadSettings() {
+        const settingsJson = JSON.stringify(this.settings, null, 2);
+        const blob = new Blob([settingsJson], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `crosshair-settings-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    /**
+     * Setup touch feedback for mobile devices
+     */
+    setupTouchFeedback() {
+        document.querySelectorAll('button, input').forEach(element => {
+            element.addEventListener('touchstart', function() {
+                this.style.transform = 'scale(0.95)';
+            });
+            
+            element.addEventListener('touchend', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+    }
+
+    /**
+     * Export crosshair as PNG
+     */
+    exportCrosshairAsPNG() {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         
         // Set canvas size (make it larger for better quality)
-        const canvasSize = Math.max(currentSize * 3, 200);
+        const canvasSize = Math.max(this.settings.size * 3, 200);
         canvas.width = canvasSize;
         canvas.height = canvasSize;
         
@@ -206,87 +489,127 @@ document.addEventListener('DOMContentLoaded', function() {
         const centerX = canvasSize / 2;
         const centerY = canvasSize / 2;
         
-        // Set the color
-        ctx.strokeStyle = currentColor;
-        ctx.fillStyle = currentColor;
-        ctx.lineWidth = currentThickness;
+        // Set the color and line width
+        ctx.strokeStyle = this.settings.color;
+        ctx.fillStyle = this.settings.color;
+        ctx.lineWidth = this.settings.thickness;
         
         // Draw the crosshair based on current shape
-        switch(currentShape) {
-            case 'cross':
-                // Draw horizontal line
-                ctx.beginPath();
-                ctx.moveTo(centerX - currentSize / 2, centerY);
-                ctx.lineTo(centerX + currentSize / 2, centerY);
-                ctx.stroke();
-                
-                // Draw vertical line
-                ctx.beginPath();
-                ctx.moveTo(centerX, centerY - currentSize / 2);
-                ctx.lineTo(centerX, centerY + currentSize / 2);
-                ctx.stroke();
-                break;
-                
-            case 'x':
-                // Draw diagonal lines for X shape
-                const diagonalLength = currentSize * 0.707; // size * cos(45°)
-                ctx.save();
-                ctx.translate(centerX, centerY);
-                ctx.rotate(Math.PI / 4); // 45 degrees
-                
-                // Draw horizontal line (will be rotated to become diagonal)
-                ctx.beginPath();
-                ctx.moveTo(-diagonalLength / 2, 0);
-                ctx.lineTo(diagonalLength / 2, 0);
-                ctx.stroke();
-                
-                ctx.rotate(Math.PI / 2); // 90 degrees
-                ctx.beginPath();
-                ctx.moveTo(-diagonalLength / 2, 0);
-                ctx.lineTo(diagonalLength / 2, 0);
-                ctx.stroke();
-                
-                ctx.restore();
-                break;
-                
-            case 'circle':
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, currentSize / 2, 0, 2 * Math.PI);
-                ctx.stroke();
-                break;
-                
-            case 'square':
-                const halfSize = currentSize / 2;
-                ctx.strokeRect(
-                    centerX - halfSize,
-                    centerY - halfSize,
-                    currentSize,
-                    currentSize
-                );
-                break;
-                
-            case 'dot':
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, currentSize / 2, 0, 2 * Math.PI);
-                ctx.fill();
-                break;
-        }
+        this.drawCrosshairOnCanvas(ctx, centerX, centerY);
         
         // Convert canvas to blob and download
-        canvas.toBlob(function(blob) {
-            // Create download link
+        canvas.toBlob((blob) => {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `crosshair_${currentShape}_${currentSize}px_${currentThickness}px.png`;
+            a.download = `crosshair_${this.settings.shape}_${this.settings.size}px_${this.settings.thickness}px.png`;
             
-            // Trigger download
             document.body.appendChild(a);
             a.click();
-            
-            // Cleanup
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }, 'image/png');
     }
+
+    /**
+     * Draw crosshair on canvas
+     */
+    drawCrosshairOnCanvas(ctx, centerX, centerY) {
+        const { shape, size, thickness } = this.settings;
+        
+        switch(shape) {
+            case 'cross':
+                this.drawCrossOnCanvas(ctx, centerX, centerY, size, thickness);
+                break;
+            case 'x':
+                this.drawXOnCanvas(ctx, centerX, centerY, size, thickness);
+                break;
+            case 'circle':
+                this.drawCircleOnCanvas(ctx, centerX, centerY, size, thickness);
+                break;
+            case 'square':
+                this.drawSquareOnCanvas(ctx, centerX, centerY, size, thickness);
+                break;
+            case 'dot':
+                this.drawDotOnCanvas(ctx, centerX, centerY, size);
+                break;
+        }
+    }
+
+    /**
+     * Draw cross shape on canvas
+     */
+    drawCrossOnCanvas(ctx, centerX, centerY, size, thickness) {
+        // Draw horizontal line
+        ctx.beginPath();
+        ctx.moveTo(centerX - size / 2, centerY);
+        ctx.lineTo(centerX + size / 2, centerY);
+        ctx.stroke();
+        
+        // Draw vertical line
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY - size / 2);
+        ctx.lineTo(centerX, centerY + size / 2);
+        ctx.stroke();
+    }
+
+    /**
+     * Draw X shape on canvas
+     */
+    drawXOnCanvas(ctx, centerX, centerY, size, thickness) {
+        const diagonalLength = size * 0.707; // cos(45°)
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(Math.PI / 4); // 45 degrees
+        
+        // Draw horizontal line (will be rotated to become diagonal)
+        ctx.beginPath();
+        ctx.moveTo(-diagonalLength / 2, 0);
+        ctx.lineTo(diagonalLength / 2, 0);
+        ctx.stroke();
+        
+        ctx.rotate(Math.PI / 2); // 90 degrees
+        ctx.beginPath();
+        ctx.moveTo(-diagonalLength / 2, 0);
+        ctx.lineTo(diagonalLength / 2, 0);
+        ctx.stroke();
+        
+        ctx.restore();
+    }
+
+    /**
+     * Draw circle shape on canvas
+     */
+    drawCircleOnCanvas(ctx, centerX, centerY, size, thickness) {
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, size / 2, 0, 2 * Math.PI);
+        ctx.stroke();
+    }
+
+    /**
+     * Draw square shape on canvas
+     */
+    drawSquareOnCanvas(ctx, centerX, centerY, size, thickness) {
+        const halfSize = size / 2;
+        ctx.strokeRect(
+            centerX - halfSize,
+            centerY - halfSize,
+            size,
+            size
+        );
+    }
+
+    /**
+     * Draw dot shape on canvas
+     */
+    drawDotOnCanvas(ctx, centerX, centerY, size) {
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, size / 2, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+}
+
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    new CrosshairGenerator();
 });
